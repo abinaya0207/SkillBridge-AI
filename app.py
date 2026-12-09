@@ -26,7 +26,7 @@ from flask_login import (
     current_user
 )
 
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFProtect, CSRFError
 
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -806,6 +806,12 @@ def guest_report():
 
 
 # ERROR HANDLERS
+
+@app.errorhandler(CSRFError)
+def csrf_error(error):
+    app.logger.warning("CSRF rejected %s %s: %s", request.method, request.path, error.description)
+    return "Invalid or expired request. Refresh the page and try again.", 400
+
 
 @app.errorhandler(400)
 def bad_request(error):
