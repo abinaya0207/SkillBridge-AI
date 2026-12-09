@@ -6,33 +6,29 @@ from pathlib import Path
 from datetime import datetime
 from contextlib import closing
 
+from auth import init_auth_db
 
-DB_NAME = Path(__file__).parent / "skillbridge.db"
 
-
-# DATABASE CONNECTION
+from db_connection import connect, POSTGRES, ID_COLUMN
 
 def get_connection():
-
-    conn = sqlite3.connect(DB_NAME)
-
-    conn.execute("PRAGMA foreign_keys = ON")
-
-    conn.row_factory = sqlite3.Row
-
-    return conn
+    return connect()
 
 
 # INITIALIZE DATABASE
 
 def init_db():
 
+    init_auth_db()
+
     with closing(get_connection()) as conn:
 
-        conn.execute("""
+        conn.execute(f"""
             CREATE TABLE IF NOT EXISTS analyses (
 
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                id {ID_COLUMN},
+
+                user_id INTEGER NOT NULL,
 
                 job_role TEXT NOT NULL,
 
@@ -50,47 +46,65 @@ def init_db():
 
                 result_json TEXT,
 
-                ai_json TEXT
+                ai_json TEXT,
+
+                FOREIGN KEY (user_id)
+                    REFERENCES users(id)
+                    ON DELETE CASCADE
 
             )
         """)
 
-
         # UPDATE EXISTING DATABASE
 
-        columns = {
+        if not POSTGRES:
+            columns = {
+                row["name"]
+                for row in conn.execute(
+                    "PRAGMA table_info(analyses)"
+                ).fetchall()
+            }
 
-            row["name"]
+            if "result_json" not in columns:
 
-            for row in conn.execute(
-                "PRAGMA table_info(analyses)"
-            ).fetchall()
+                conn.execute("""
+                    ALTER TABLE analyses
+                    ADD COLUMN result_json TEXT
+                """)
 
-        }
+            if "ai_json" not in columns:
 
+                conn.execute("""
+                    ALTER TABLE analyses
+                    ADD COLUMN ai_json TEXT
+                """)
 
-        if "result_json" not in columns:
+            if "user_id" not in columns:
 
-            conn.execute("""
-                ALTER TABLE analyses
-                ADD COLUMN result_json TEXT
-            """)
+                conn.execute("""
+                    ALTER TABLE analyses
+                    ADD COLUMN user_id INTEGER
+                    REFERENCES users(id)
+                    ON DELETE CASCADE
+                """)
 
+        # IMPROVE DATABASE QUERY PERFORMANCE
 
-        if "ai_json" not in columns:
-
-            conn.execute("""
-                ALTER TABLE analyses
-                ADD COLUMN ai_json TEXT
-            """)
-
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS
+            idx_analyses_user_id
+            ON analyses(user_id)
+        """)
 
         conn.commit()
 
 
 # SAVE COMPLETE ANALYSIS
 
-def save_analysis(job_role, result, ai_result):
+def save_analysis(user_id, job_role, result, ai_result):
+
+    if type(user_id) is not int or user_id <= 0:
+        raise ValueError("Invalid user ID")
 
     ai_result = ai_result or {}
 
@@ -99,6 +113,8 @@ def save_analysis(job_role, result, ai_result):
         cursor = conn.execute("""
 
             INSERT INTO analyses (
+
+                user_id,
 
                 job_role,
 
@@ -120,9 +136,11 @@ def save_analysis(job_role, result, ai_result):
 
             )
 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 
-        """, (
+        """ + (" RETURNING id" if POSTGRES else ""), (
+
+            user_id,
 
             job_role,
 
@@ -146,9 +164,10 @@ def save_analysis(job_role, result, ai_result):
 
         ))
 
+        analysis_id = cursor.fetchone()["id"] if POSTGRES else cursor.lastrowid
         conn.commit()
 
-        return cursor.lastrowid
+        return analysis_id
 
 
 # CONVERT DATABASE RECORD
@@ -188,9 +207,9 @@ def decode_record(row):
     return record
 
 
-# RETRIEVE ANALYSIS HISTORY
+# RETRIEVE USER'S ANALYSIS HISTORY
 
-def get_history():
+def get_history(user_id):
 
     with closing(get_connection()) as conn:
 
@@ -198,9 +217,11 @@ def get_history():
 
             SELECT * FROM analyses
 
+            WHERE user_id = ?
+
             ORDER BY id DESC
 
-        """).fetchall()
+        """, (user_id,)).fetchall()
 
     return [
         decode_record(row)
@@ -210,7 +231,7 @@ def get_history():
 
 # RETRIEVE SINGLE ANALYSIS
 
-def get_analysis(analysis_id):
+def get_analysis(analysis_id, user_id):
 
     with closing(get_connection()) as conn:
 
@@ -220,8 +241,9 @@ def get_analysis(analysis_id):
 
             WHERE id = ?
 
-        """, (analysis_id,)).fetchone()
+            AND user_id = ?
 
+        """, (analysis_id, user_id)).fetchone()
 
     if row is None:
 
@@ -230,26 +252,30 @@ def get_analysis(analysis_id):
     return decode_record(row)
 
 
-# DELETE ANALYSIS
+# DELETE USER'S ANALYSIS
 
-def delete_analysis(analysis_id):
+def delete_analysis(analysis_id, user_id):
 
     with closing(get_connection()) as conn:
 
-        conn.execute("""
+        cursor = conn.execute("""
 
             DELETE FROM analyses
 
             WHERE id = ?
 
-        """, (analysis_id,))
+            AND user_id = ?
+
+        """, (analysis_id, user_id))
 
         conn.commit()
 
+        return cursor.rowcount > 0
 
-# HISTORY STATISTICS
 
-def get_statistics():
+# USER'S HISTORY STATISTICS
+
+def get_statistics(user_id):
 
     with closing(get_connection()) as conn:
 
@@ -265,8 +291,9 @@ def get_statistics():
 
             FROM analyses
 
-        """).fetchone()
+            WHERE user_id = ?
 
+        """, (user_id,)).fetchone()
 
     return {
 
@@ -317,17 +344,18 @@ def init_practice_db():
         conn.commit()
 
 
-# SAVE INTERVIEW PROGRESS
+# SAVE USER'S INTERVIEW PROGRESS
 
 def save_practice_progress(
     analysis_id,
     question_id,
-    practiced
+    practiced,
+    user_id
 ):
 
     with closing(get_connection()) as conn:
 
-        conn.execute("""
+        cursor = conn.execute("""
 
             INSERT INTO interview_progress (
 
@@ -339,7 +367,13 @@ def save_practice_progress(
 
             )
 
-            VALUES (?, ?, ?)
+            SELECT id, ?, ?
+
+            FROM analyses
+
+            WHERE id = ?
+
+            AND user_id = ?
 
             ON CONFLICT(
                 analysis_id,
@@ -352,35 +386,44 @@ def save_practice_progress(
 
         """, (
 
-            analysis_id,
-
             question_id,
 
-            int(practiced)
+            int(practiced),
+
+            analysis_id,
+
+            user_id
 
         ))
 
         conn.commit()
 
+        return cursor.rowcount > 0
 
-# RETRIEVE INTERVIEW PROGRESS
 
-def get_practice_progress(analysis_id):
+# RETRIEVE USER'S INTERVIEW PROGRESS
+
+def get_practice_progress(analysis_id, user_id):
 
     with closing(get_connection()) as conn:
 
         rows = conn.execute("""
 
-            SELECT question_id
+            SELECT ip.question_id
 
-            FROM interview_progress
+            FROM interview_progress AS ip
 
-            WHERE analysis_id = ?
+            JOIN analyses AS a
 
-            AND practiced = 1
+                ON ip.analysis_id = a.id
 
-        """, (analysis_id,)).fetchall()
+            WHERE ip.analysis_id = ?
 
+            AND a.user_id = ?
+
+            AND ip.practiced = 1
+
+        """, (analysis_id, user_id)).fetchall()
 
     return {
 
@@ -399,4 +442,4 @@ if __name__ == "__main__":
 
     init_practice_db()
 
-    print("SkillBridge database updated successfully.")
+    print("SkillBridge multi-user database updated successfully.")

@@ -127,7 +127,7 @@ const fileName =
     document.getElementById("file-name");
 
 
-resumeInput.addEventListener("change", () => {
+resumeInput?.addEventListener("change", () => {
 
     if (resumeInput.files.length > 0) {
 
@@ -177,7 +177,7 @@ const analyzeButton =
     document.getElementById("analyze-button");
 
 
-analysisForm.addEventListener("submit", () => {
+analysisForm?.addEventListener("submit", () => {
 
     loadingOverlay.hidden = false;
 
@@ -192,6 +192,7 @@ analysisForm.addEventListener("submit", () => {
 
 window.addEventListener("pageshow", () => {
 
+    if (!loadingOverlay || !analyzeButton) return;
     loadingOverlay.hidden = true;
 
     analyzeButton.disabled = false;
@@ -333,13 +334,60 @@ function updatePracticeProgress() {
 }
 
 
+// Persist interview progress with CSRF protection.
+const interviewSection = document.getElementById("interview");
+const saveStatus = document.getElementById("save-status");
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+let pendingSaves = 0;
+let saveFailed = false;
+
 practiceCheckboxes.forEach(checkbox => {
-
-    checkbox.addEventListener(
-        "change",
-        updatePracticeProgress
-    );
-
+    let savedValue = checkbox.checked;
+    checkbox.addEventListener("change", async () => {
+        if (document.body.dataset.guestMode === "true") {
+            updatePracticeProgress();
+            return;
+        }
+        const desiredValue = checkbox.checked;
+        checkbox.disabled = true;
+        if (pendingSaves === 0) saveFailed = false;
+        pendingSaves++;
+        if (saveStatus) saveStatus.textContent = "Saving progress...";
+        updatePracticeProgress();
+        try {
+            const analysisId = Number(interviewSection.dataset.analysisId);
+            if (!csrfToken || !Number.isInteger(analysisId) || analysisId <= 0) {
+                throw new Error("Missing analysis or security token");
+            }
+            const response = await fetch(interviewSection.dataset.saveUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken
+                },
+                body: JSON.stringify({
+                    analysis_id: analysisId,
+                    question_id: checkbox.dataset.questionId,
+                    practiced: desiredValue
+                })
+            });
+            if (!response.ok || response.redirected) throw new Error("Save failed");
+            const data = await response.json();
+            if (!data.success) throw new Error("Save failed");
+            savedValue = desiredValue;
+        } catch (error) {
+            checkbox.checked = savedValue;
+            saveFailed = true;
+        } finally {
+            checkbox.disabled = false;
+            pendingSaves--;
+            updatePracticeProgress();
+            if (saveStatus) saveStatus.textContent = pendingSaves > 0
+                ? "Saving progress..."
+                : saveFailed ? "Could not confirm all changes. Refresh and try again." : "Progress saved.";
+        }
+    });
 });
 
 updatePracticeProgress();

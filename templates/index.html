@@ -17,9 +17,11 @@
     <script src="{{ url_for('static', filename='script.js') }}"
             defer></script>
 
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
 </head>
 
-<body>
+<body data-guest-mode="{{ 'true' if guest_mode else 'false' }}">
 
 <div class="app-layout">
 
@@ -46,9 +48,9 @@
                 Dashboard
             </button>
 
-            <button class="nav-link" data-page="analyzer">
+            {% if not guest_mode %}<button class="nav-link" data-page="analyzer">
                 Resume Analyzer
-            </button>
+            </button>{% endif %}
 
             <button class="nav-link" data-page="skills">
                 Skill Gap Analysis
@@ -70,15 +72,29 @@
                 Interview Prep
             </button>
 
-            <button class="nav-link" data-page="history">
+            {% if not guest_mode %}<button class="nav-link" data-page="history">
                 Analysis History
-            </button>
+            </button>{% endif %}
 
             <button class="nav-link" data-page="details">
                 Resume Details
             </button>
 
         </nav>
+
+        <div class="account-panel">
+            <div class="account-info">
+                <div class="account-avatar" aria-hidden="true">{{ user_name[:1] | upper }}</div>
+                <div class="account-copy">
+                    <strong>{{ user_name }}</strong>
+                    <span>{{ "Guest demo" if guest_mode else "Personal account" }}</span>
+                </div>
+            </div>
+            {% if guest_mode %}<form method="GET" action="{{ url_for('login') }}"><button class="logout-button" type="submit">Exit Demo</button></form>{% else %}<form method="POST" action="{{ url_for('logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="logout-button" type="submit">Log out</button>
+            </form>{% endif %}
+        </div>
 
         <div class="sidebar-bottom">
 
@@ -112,12 +128,12 @@
 
             </div>
 
-            <button class="primary-button"
+            {% if not guest_mode %}<button class="primary-button"
                     data-go="analyzer">
 
                 New Analysis
 
-            </button>
+            </button>{% else %}<a class="download-button" href="{{ url_for('guest_report') }}">Download Sample PDF</a>{% endif %}
 
         </div>
 
@@ -132,7 +148,7 @@
 
                 <p>CAREER INTELLIGENCE</p>
 
-                <h1>Build your future with confidence.</h1>
+                <h1>Welcome, {{ user_name }}</h1>{% if guest_mode %}<p>DEMO MODE — Fictional sample data. No personal records or permanent progress are saved.</p>{% endif %}
 
                 <span>
                     Understand your skills and prepare
@@ -375,7 +391,7 @@
 
                     <p>
                         Practice technical interview questions
-                        and track your saved preparation progress.
+                        and track your preparation progress.
                     </p>
 
                     <button class="secondary-button"
@@ -426,7 +442,7 @@
              RESUME ANALYZER
         ======================================= -->
 
-        <section class="page" id="analyzer">
+        {% if not guest_mode %}<section class="page" id="analyzer">
 
             <div class="welcome-banner">
 
@@ -467,6 +483,7 @@
                       method="POST"
                       action="{{ url_for('home') }}"
                       enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
 
                     <!-- TARGET JOB ROLE -->
@@ -546,7 +563,7 @@
 
             </div>
 
-        </section>
+        </section>{% endif %}
 
 
         <!-- ======================================
@@ -1143,7 +1160,7 @@
                    class="save-status"
                    role="status">
 
-                    Progress is automatically saved.
+                    {{ "Practice progress is temporary and resets on refresh." if guest_mode else "Progress is automatically saved." }}
 
                 </p>
 
@@ -1217,8 +1234,7 @@
                     Mark each question as practiced
                     after reviewing its answer.
 
-                    Your progress is saved separately
-                    for this analysis.
+                    {% if guest_mode %}Progress is only tracked on this page.{% else %}Your progress is saved separately for this analysis.{% endif %}
 
                 </p>
 
@@ -1449,7 +1465,7 @@
              ANALYSIS HISTORY
         ======================================= -->
 
-        <section class="page" id="history">
+        {% if not guest_mode %}<section class="page" id="history">
 
             <h1>Analysis History</h1>
 
@@ -1809,6 +1825,7 @@
                                           class="delete-form"
                                           action="{{ url_for('remove_analysis',
                                                              analysis_id=record.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                                         <button type="submit"
                                                 class="delete-button">
@@ -1857,7 +1874,7 @@
 
             {% endif %}
 
-        </section>
+        </section>{% endif %}
 
 
         <!-- ======================================
@@ -1865,6 +1882,7 @@
         ======================================= -->
 
         <section class="page" id="details">
+{% if guest_mode %}<div class="panel"><h2>Fictional Sample Resume</h2><p style="white-space:pre-wrap">{{ resume_text }}</p></div><div class="panel"><h2>Sample Job Description</h2><p style="white-space:pre-wrap">{{ jd }}</p></div>{% else %}
 
             <h1>Resume Details</h1>
 
@@ -2041,7 +2059,8 @@
 
             {% endif %}
 
-        </section>
+        {% endif %}
+</section>
 
 
         <!-- ======================================

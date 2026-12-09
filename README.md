@@ -3,6 +3,10 @@
 
 ### Smart Resume and Job Description Gap Analyzer
 
+![Python](https://img.shields.io/badge/Python-3.11-blue) ![Flask](https://img.shields.io/badge/Backend-Flask-lightgrey) ![ONNX](https://img.shields.io/badge/Inference-ONNX_Runtime-blue) ![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-blue)
+
+**Deployment status:** Local application with cloud database support; public Render deployment and resource testing pending. No live URL is available yet.
+
 SkillBridge AI is an AI-powered career development platform
 that analyzes resumes, compares them with job descriptions,
 identifies skill gaps, and provides personalized recommendations
@@ -64,7 +68,7 @@ roadmaps, and personalized interview preparation.
 
 - TF-IDF vectorization.
 - Cosine similarity.
-- Sentence Transformer embeddings.
+- Quantized MiniLM embeddings via ONNX Runtime.
 - all-MiniLM-L6-v2 pretrained model.
 - Contextual similarity analysis.
 
@@ -92,7 +96,8 @@ roadmaps, and personalized interview preparation.
 
 ### 7. Analysis History
 
-- SQLite database integration.
+- SQLite for local development and Neon PostgreSQL for cloud storage.
+- Per-account analysis history and authorization.
 - Previous analysis retrieval.
 - Historical skill coverage statistics.
 - Saved dashboard access.
@@ -106,13 +111,22 @@ roadmaps, and personalized interview preparation.
 - Project recommendations.
 - Personalized learning plans.
 
-### 9. Security and Performance
+### 9. Accounts and Guest Demo
+
+- Registration, login and logout with Flask-Login.
+- Password hashing and account-specific analysis history.
+- Read-only fictional guest demo with precomputed scores and sample PDF report.
+- Guest practice progress is not permanently saved.
+
+### 10. Security and Performance
 
 - PDF header and file size validation.
 - PDF page and extracted text limits.
 - Input validation.
 - Browser security headers.
-- Parameterized SQL queries.
+- Parameterized SQL queries and ownership checks.
+- CSRF protection and application-level rate limiting.
+- Environment-based secrets and configurable secure cookies.
 - AI model caching.
 - Post/Redirect/Get design pattern.
 - Debug mode disabled by default.
@@ -126,10 +140,13 @@ roadmaps, and personalized interview preparation.
 | Programming Language | Python |
 | Backend | Flask |
 | Frontend | HTML5, CSS3, JavaScript |
-| Database | SQLite |
+| Database | SQLite, Neon PostgreSQL, psycopg |
 | Natural Language Processing | TF-IDF, Regular Expressions |
 | Machine Learning | Scikit-learn |
-| Semantic Analysis | Sentence Transformers, MiniLM |
+| Semantic Analysis | Quantized all-MiniLM-L6-v2, ONNX Runtime, Tokenizers |
+| Authentication | Flask-Login, Werkzeug password hashing |
+| Security | Flask-WTF, Flask-Limiter |
+| Deployment | Gunicorn, Docker configuration, Render (planned) |
 | Mathematical Processing | NumPy |
 | PDF Extraction | PyMuPDF |
 | PDF Generation | ReportLab |
@@ -143,33 +160,30 @@ roadmaps, and personalized interview preparation.
 
 ```mermaid
 flowchart TD
-    A[User] --> B[Web Interface]
-    B --> C[Flask Backend]
-    C --> D[Input Validation]
-    D --> E[PDF Text Extraction]
-    E --> F[Skill Extraction]
-    F --> G[Skill Gap Analysis]
-    E --> H[TF-IDF Analysis]
-    E --> I[MiniLM Semantic Analysis]
-    G --> J[Project Recommendations]
-    G --> K[Learning Roadmap]
-    G --> L[Interview Preparation]
-    G --> M[SQLite Database]
-    H --> M
-    I --> M
-    L --> M
-    M --> N[Career Dashboard]
-    J --> N
-    K --> N
-    L --> N
-    N --> O[PDF Report Generation]
+    A[Visitor] --> B{Account or guest}
+    B -->|Guest| C[Precomputed fictional demo]
+    B -->|Account| D[Flask authentication]
+    D --> E[Validated PDF and job description]
+    E --> F[PyMuPDF text extraction]
+    F --> G[Skill gap analysis]
+    F --> H[TF-IDF and ONNX MiniLM]
+    G --> I[Recommendations and interview questions]
+    G --> J[User-scoped analysis storage]
+    H --> J
+    J --> K{Database backend}
+    K --> L[SQLite]
+    K --> M[Neon PostgreSQL]
+    J --> N[Career dashboard]
+    I --> N
+    C --> N
+    N --> O[PDF report]
 ```
 
 ---
 
 ## Application Workflow
 
-1. The user enters a target job role.
+1. The user registers or signs in, then enters a target job role.
 2. The user uploads a PDF resume.
 3. The user provides a job description.
 4. The application validates the uploaded document.
@@ -179,8 +193,10 @@ flowchart TD
 8. TF-IDF and semantic similarity scores are calculated.
 9. Project recommendations and learning roadmaps are generated.
 10. Technical interview questions are prepared.
-11. Analysis results are stored in SQLite.
+11. Analysis results are stored under the user account in the configured database.
 12. The user views the dashboard and downloads a PDF report.
+
+Guests can instead explore a precomputed fictional example without registering.
 
 ---
 
@@ -211,10 +227,9 @@ numerical feature vectors based on word and phrase importance.
 Cosine similarity measures the similarity between numerical
 text representations.
 
-### Sentence Transformers
+### Quantized MiniLM and ONNX Runtime
 
-The pretrained all-MiniLM-L6-v2 model generates contextual
-text embeddings for semantic similarity analysis.
+The pretrained all-MiniLM-L6-v2 model is executed using a quantized ONNX model on CPU. Text is split into chunks, tokenized, pooled using the attention mask and normalized. The semantic score averages the best resume-chunk cosine match for each job-description chunk. Quantization reduces model size; score differences and hosting memory usage require validation. If semantic inference fails, the application can still return TF-IDF results.
 
 ### Recommendation Engine
 
@@ -230,6 +245,14 @@ interview questions.
 SkillBridge-AI/
 |
 |-- app.py
+|-- auth.py
+|-- db_connection.py
+|-- demo.py
+|-- demo_data.json
+|-- wsgi.py
+|-- Dockerfile
+|-- .dockerignore
+|-- .env.example
 |-- database.py
 |-- resume_parser.py
 |-- skill_analyzer.py
@@ -246,9 +269,12 @@ SkillBridge-AI/
 |
 |-- templates/
 |   |-- index.html
+|   |-- login.html
+|   |-- register.html
 |
 |-- static/
 |   |-- style.css
+|   |-- auth.css
 |   |-- script.js
 |
 |-- evaluation_results/
@@ -260,9 +286,7 @@ SkillBridge-AI/
 |-- screenshots/
 ```
 
-The SQLite database is created automatically when the
-application starts. Private database files and virtual
-environments are excluded from version control.
+Database tables are initialized when the application starts. SQLite remains the default local backend. Private database files, credentials and virtual environments must remain outside version control.
 
 ---
 
@@ -270,7 +294,7 @@ environments are excluded from version control.
 
 ### Prerequisites
 
-- Python 3.10 or later, with compatible dependencies
+- Python 3.11 recommended, with compatible dependencies
 - Git
 - Visual Studio Code or another code editor
 
@@ -305,13 +329,29 @@ source venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-### Step 5: Run the Application
+### Step 5: Configure the Environment
+
+Copy `.env.example` to `.env` and configure the following values locally:
+
+```dotenv
+SECRET_KEY=replace_with_a_generated_secret
+FLASK_DEBUG=0
+DB_BACKEND=sqlite
+DATABASE_URL=
+COOKIE_SECURE=0
+```
+
+Generate a random secret with `python -c "import secrets; print(secrets.token_hex(32))"` and replace the placeholder privately. Never commit `.env`.
+
+For Neon, set `DB_BACKEND=postgresql` and supply your private PostgreSQL connection URL in `DATABASE_URL`. Local accounts are not automatically migrated. Log out before switching databases; use separate secret keys for separate environments.
+
+### Step 6: Run the Application
 
 ```bash
 python app.py
 ```
 
-### Step 6: Open the Application
+### Step 7: Open the Application
 
 Open the following address in your browser:
 
@@ -321,6 +361,18 @@ The pretrained semantic similarity model may require an
 internet connection during its initial download.
 
 No paid AI API is required.
+
+## Cloud Deployment (Planned)
+
+Render native Python deployment is the proposed hosting route. Use the repository root, install dependencies with `pip install -r requirements.txt`, and start with:
+
+```bash
+gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 180 wsgi:app
+```
+
+Set `SECRET_KEY` (a separate production secret), `DB_BACKEND=postgresql`, `DATABASE_URL`, `FLASK_DEBUG=0` and `COOKIE_SECURE=1` in the hosting provider's secret environment settings. The Dockerfile is an alternative container configuration. Do not expose personal resume uploads until authorization, CSRF, rate limiting behind the hosting proxy, dependency and resource tests are complete. Free hosting availability and 512 MB compatibility are not guaranteed.
+
+**Live website:** Pending deployment.
 
 ---
 
@@ -368,12 +420,19 @@ or predict recruitment outcomes.
 
 ## Database Design
 
-The application uses SQLite to store analysis results
-and interview preparation progress.
+The application supports SQLite and PostgreSQL to store user accounts, derived analysis results and interview preparation progress.
+
+### Users Table
+
+- User ID
+- Name and unique email
+- Password hash
+- Account creation timestamp
 
 ### Analyses Table
 
 - Analysis ID
+- Owner user ID (foreign key)
 - Target job role
 - Skill coverage score
 - TF-IDF similarity score
@@ -390,11 +449,13 @@ and interview preparation progress.
 - Question ID
 - Practice completion status
 
-The tables are connected using a foreign key relationship.
+Users have many analyses; analyses have many interview progress entries. Ownership checks scope analysis retrieval, deletion, report downloads and progress updates to the authenticated account.
 
 ---
 
 ## Application Screenshots
+
+These screenshots document the original dashboard; newer authentication and ONNX features may not be reflected.
 
 ### Resume Analyzer
 
@@ -441,17 +502,17 @@ The tables are connected using a foreign key relationship.
 - Semantic similarity does not predict hiring probability.
 - Recommendations are rule-based rather than generated
   by a large language model.
-- The current application is designed for local,
-  single-user operation.
-- Authentication, per-user authorization, CSRF protection,
-  rate limiting, and production security are required
-  before public multi-user deployment.
+- Account information and derived results are stored; use fictional resumes for testing.
+- Authentication, per-user authorization, CSRF protection and rate limiting are implemented, but production security verification remains pending.
+- In-memory rate limits are not shared across processes or restarts.
+- Quantized inference may differ from the original model; the synthetic skill extraction evaluation does not validate it.
+- Public hosting performance and memory consumption remain unverified.
 
 ---
 
 ## Future Enhancements
 
-- User authentication and individual accounts.
+- Account recovery, email verification and account deletion workflows.
 - Context-aware skill extraction.
 - Resume improvement suggestions.
 - Resume formatting analysis.
@@ -459,7 +520,7 @@ The tables are connected using a foreign key relationship.
 - Larger independent evaluation datasets.
 - Job role recommendation system.
 - Adaptive interview preparation.
-- Cloud deployment with appropriate security controls.
+- Validated cloud deployment, monitoring and stronger abuse prevention.
 
 ---
 

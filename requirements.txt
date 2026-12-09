@@ -1,8 +1,16 @@
 Flask
 PyMuPDF
 scikit-learn
-sentence-transformers
+onnxruntime
+tokenizers
+huggingface-hub
 numpy
 reportlab
 matplotlib
 gunicorn
+Flask-Login
+Flask-WTF
+Flask-Limiter
+python-dotenv
+email-validator
+psycopg[binary]

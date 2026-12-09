@@ -1,19 +1,33 @@
 
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
-from sentence_transformers import SentenceTransformer
-from functools import lru_cache
-import numpy as np
 import re
+from threading import Lock
+
+_model = None
+_model_lock = Lock()
+_inference_lock = Lock()
 
 
-@lru_cache(maxsize=1)
 def load_model():
-
-    return SentenceTransformer(
-        "all-MiniLM-L6-v2",
-        device="cpu"
-    )
+    global _model
+    with _model_lock:
+        if _model is None:
+            import onnxruntime as ort
+            from tokenizers import Tokenizer
+            from huggingface_hub import hf_hub_download
+            repo = "sentence-transformers/all-MiniLM-L6-v2"
+            tokenizer = Tokenizer.from_file(hf_hub_download(repo, "tokenizer.json"))
+            tokenizer.enable_truncation(max_length=256)
+            tokenizer.enable_padding(pad_id=0, pad_token="[PAD]")
+            options = ort.SessionOptions()
+            options.intra_op_num_threads = 1
+            options.inter_op_num_threads = 1
+            options.enable_cpu_mem_arena = False
+            options.enable_mem_pattern = False
+            model_path = hf_hub_download(repo, "onnx/model_quint8_avx2.onnx")
+            session = ort.InferenceSession(model_path, sess_options=options,
+                                           providers=["CPUExecutionProvider"])
+            _model = (tokenizer, session)
+        return _model
 
 
 def clean_text(text):
@@ -26,6 +40,9 @@ def clean_text(text):
 
 
 def calculate_tfidf_similarity(resume_text, jd_text):
+
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
 
     documents = [
         clean_text(resume_text),
@@ -72,21 +89,36 @@ def split_text(text, chunk_size=100):
 
 def calculate_semantic_similarity(resume_text, jd_text):
 
-    model = load_model()
+    import numpy as np
+    from sklearn.metrics.pairwise import cosine_similarity
 
     resume_chunks = split_text(resume_text)
-
     jd_chunks = split_text(jd_text)
+    if not resume_chunks or not jd_chunks:
+        raise ValueError("Both texts must contain words.")
 
-    resume_embeddings = model.encode(
-        resume_chunks,
-        normalize_embeddings=True
-    )
+    tokenizer, session = load_model()
 
-    jd_embeddings = model.encode(
-        jd_chunks,
-        normalize_embeddings=True
-    )
+    def encode(chunks):
+        vectors = []
+        for chunk in chunks:
+            item = tokenizer.encode(chunk)
+            inputs = {
+                "input_ids": np.array([item.ids], dtype=np.int64),
+                "attention_mask": np.array([item.attention_mask], dtype=np.int64),
+                "token_type_ids": np.array([item.type_ids], dtype=np.int64),
+            }
+            feed = {x.name: inputs[x.name] for x in session.get_inputs()}
+            hidden = session.run(None, feed)[0]
+            mask = inputs["attention_mask"][..., None]
+            pooled = (hidden * mask).sum(axis=1) / np.maximum(mask.sum(axis=1), 1)
+            pooled /= np.maximum(np.linalg.norm(pooled, axis=1, keepdims=True), 1e-12)
+            vectors.append(pooled[0].astype(np.float32))
+        return np.stack(vectors)
+
+    with _inference_lock:
+        resume_embeddings = encode(resume_chunks)
+        jd_embeddings = encode(jd_chunks)
 
     similarities = cosine_similarity(
         jd_embeddings,

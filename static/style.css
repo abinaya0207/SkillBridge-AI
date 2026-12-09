@@ -1065,3 +1065,17 @@ footer {
     background: #115e59;
 
 }
+
+/* PERSONAL ACCOUNT */
+.account-panel { margin-top: auto; padding: 18px 10px 12px; border-top: 1px solid #334155; }
+.account-info { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.account-avatar { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%; background: #4f46e5; color: white; font-weight: 700; }
+.account-copy { min-width: 0; overflow-wrap: anywhere; }
+.account-copy strong { display: block; font-size: 14px; }
+.account-copy span { display: block; font-size: 12px; color: #94a3b8; }
+.logout-button { width: 100%; padding: 9px 12px; border: 1px solid #64748b; border-radius: 8px; background: transparent; color: #f8fafc; font-weight: 600; }
+.logout-button:hover { background: #334155; }
+.sidebar-bottom { margin-top: 0; }
+.save-status { font-size: 13px; color: #475569; }
+.practice-checkbox:disabled { cursor: wait; }
+@media (max-width: 750px) { .account-panel { margin-top: 18px; } }
