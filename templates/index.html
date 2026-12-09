@@ -1,0 +1,2096 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>SkillBridge AI | Career Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <script src="{{ url_for('static', filename='script.js') }}"
+            defer></script>
+
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+
+            <div class="logo">SB</div>
+
+            <div>
+                <h2>SkillBridge AI</h2>
+                <p>Career Intelligence</p>
+            </div>
+
+        </div>
+
+        <p class="menu-label">WORKSPACE</p>
+
+        <nav class="navigation">
+
+            <button class="nav-link" data-page="dashboard">
+                Dashboard
+            </button>
+
+            <button class="nav-link" data-page="analyzer">
+                Resume Analyzer
+            </button>
+
+            <button class="nav-link" data-page="skills">
+                Skill Gap Analysis
+            </button>
+
+            <button class="nav-link" data-page="insights">
+                AI Insights
+            </button>
+
+            <button class="nav-link" data-page="projects">
+                Portfolio Projects
+            </button>
+
+            <button class="nav-link" data-page="roadmap">
+                Learning Roadmap
+            </button>
+
+            <button class="nav-link" data-page="interview">
+                Interview Prep
+            </button>
+
+            <button class="nav-link" data-page="history">
+                Analysis History
+            </button>
+
+            <button class="nav-link" data-page="details">
+                Resume Details
+            </button>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <p>SKILLBRIDGE AI</p>
+
+            <span>Career Development Platform</span>
+
+            <span>Version 1.0</span>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN WORKSPACE -->
+
+    <main class="workspace"
+          data-initial-page="{{ initial_page | default('analyzer') }}">
+
+        <div class="topbar">
+
+            <div>
+
+                <p class="eyebrow">
+                    YOUR CAREER WORKSPACE
+                </p>
+
+                <h2 id="page-title">
+                    Resume Analyzer
+                </h2>
+
+            </div>
+
+            <button class="primary-button"
+                    data-go="analyzer">
+
+                New Analysis
+
+            </button>
+
+        </div>
+
+
+        <!-- ======================================
+             DASHBOARD
+        ======================================= -->
+
+        <section class="page" id="dashboard">
+
+            <div class="welcome-banner">
+
+                <p>CAREER INTELLIGENCE</p>
+
+                <h1>Build your future with confidence.</h1>
+
+                <span>
+                    Understand your skills and prepare
+                    for your next opportunity.
+                </span>
+
+            </div>
+
+            {% if result %}
+
+            {% if job_role %}
+
+            <div class="panel">
+
+                <p>Target Job Role</p>
+
+                <h2>{{ job_role }}</h2>
+
+                {% if analysis_id %}
+
+                <p class="small-text">
+                    Analysis ID: #{{ analysis_id }}
+                </p>
+
+                {% endif %}
+
+            </div>
+
+            {% endif %}
+
+
+            <!-- DASHBOARD STATISTICS -->
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+
+                    <p>Skill Match</p>
+
+                    <h2>
+
+                        {% if result.score is not none %}
+
+                            {{ result.score }}%
+
+                        {% else %}
+
+                            N/A
+
+                        {% endif %}
+
+                    </h2>
+
+                    <span>Detected skill coverage</span>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <p>Required Skills</p>
+
+                    <h2>{{ result.total_required }}</h2>
+
+                    <span>Detected in job description</span>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <p>Matching Skills</p>
+
+                    <h2 class="green">
+
+                        {{ result.matched | length }}
+
+                    </h2>
+
+                    <span>Found in your resume</span>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <p>Missing Skills</p>
+
+                    <h2 class="red">
+
+                        {{ result.missing | length }}
+
+                    </h2>
+
+                    <span>Not detected in resume</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- PDF REPORT DOWNLOAD -->
+
+            {% if analysis_id %}
+
+            <div class="panel report-download-panel">
+
+                <div>
+
+                    <h3>Your Career Analysis Report</h3>
+
+                    <p>
+                        Download your scores, skill gaps,
+                        project recommendations and
+                        personalized learning roadmap.
+                    </p>
+
+                </div>
+
+                <a class="download-button"
+                   href="{{ url_for('download_report', analysis_id=analysis_id) }}">
+
+                    Download PDF Report
+
+                </a>
+
+            </div>
+
+            {% endif %}
+
+
+            <!-- SKILL COVERAGE -->
+
+            <div class="panel">
+
+                <h2>Skill Coverage</h2>
+
+                {% if result.score is not none %}
+
+                <div class="progress-track">
+
+                    <div class="progress-fill"
+                         data-progress="{{ result.score }}">
+
+                    </div>
+
+                </div>
+
+                <div class="coverage-labels">
+
+                    <span>
+                        {{ result.score }}% matched
+                    </span>
+
+                    <span>
+                        {{ (100 - result.score) | round(2) }}%
+                        not detected
+                    </span>
+
+                </div>
+
+                {% else %}
+
+                <p>No supported job skills detected.</p>
+
+                {% endif %}
+
+                <button class="secondary-button"
+                        data-go="skills">
+
+                    View Skill Analysis
+
+                </button>
+
+            </div>
+
+
+            <!-- NEXT STEPS -->
+
+            <h2 class="section-heading">
+                Your Next Steps
+            </h2>
+
+            <div class="content-grid">
+
+                <div class="panel">
+
+                    <h3>AI Insights</h3>
+
+                    <p>
+                        Explore the contextual similarity
+                        between your resume and job description.
+                    </p>
+
+                    <button class="secondary-button"
+                            data-go="insights">
+
+                        View Insights
+
+                    </button>
+
+                </div>
+
+                <div class="panel">
+
+                    <h3>Build Your Portfolio</h3>
+
+                    <p>
+                        Discover practical projects based
+                        on your detected skill gaps.
+                    </p>
+
+                    <button class="secondary-button"
+                            data-go="projects">
+
+                        Explore Projects
+
+                    </button>
+
+                </div>
+
+                <div class="panel">
+
+                    <h3>Personalized Learning</h3>
+
+                    <p>
+                        Follow structured learning plans
+                        for your target skills.
+                    </p>
+
+                    <button class="secondary-button"
+                            data-go="roadmap">
+
+                        Start Learning
+
+                    </button>
+
+                </div>
+
+                <div class="panel">
+
+                    <h3>Interview Preparation</h3>
+
+                    <p>
+                        Practice technical interview questions
+                        and track your saved preparation progress.
+                    </p>
+
+                    <button class="secondary-button"
+                            data-go="interview">
+
+                        Start Practicing
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <h2>No active resume analysis</h2>
+
+                <p>
+                    Upload your resume to create
+                    a new career dashboard or reopen
+                    a previously saved analysis.
+                </p>
+
+                <button class="primary-button"
+                        data-go="analyzer">
+
+                    Analyze Resume
+
+                </button>
+
+                <button class="secondary-button"
+                        data-go="history">
+
+                    View Analysis History
+
+                </button>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ======================================
+             RESUME ANALYZER
+        ======================================= -->
+
+        <section class="page" id="analyzer">
+
+            <div class="welcome-banner">
+
+                <p>SMART RESUME ANALYSIS</p>
+
+                <h1>
+                    Bridge the gap between your skills
+                    and your dream job.
+                </h1>
+
+                <span>
+                    Upload your resume and compare it
+                    with your target role.
+                </span>
+
+            </div>
+
+            <div class="panel upload-panel">
+
+                <h2>Analyze Your Resume</h2>
+
+                <p>
+                    Provide your target job role,
+                    resume and job description.
+                </p>
+
+                {% if error %}
+
+                <div class="error-box">
+
+                    {{ error }}
+
+                </div>
+
+                {% endif %}
+
+                <form id="analysis-form"
+                      method="POST"
+                      action="{{ url_for('home') }}"
+                      enctype="multipart/form-data">
+
+
+                    <!-- TARGET JOB ROLE -->
+
+                    <label for="job_role">
+
+                        Target Job Role
+
+                    </label>
+
+                    <input type="text"
+                           id="job_role"
+                           name="job_role"
+                           class="text-input"
+                           placeholder="Example: Full Stack Developer"
+                           maxlength="100"
+                           value="{{ job_role if error else '' }}"
+                           required>
+
+
+                    <!-- RESUME UPLOAD -->
+
+                    <label for="resume">
+
+                        Upload Resume
+
+                    </label>
+
+                    <div class="upload-box">
+
+                        <div class="upload-symbol">
+
+                            PDF
+
+                        </div>
+
+                        <h3>Select your resume</h3>
+
+                        <input type="file"
+                               id="resume"
+                               name="resume"
+                               accept=".pdf"
+                               required>
+
+                        <p id="file-name">
+
+                            PDF format · Maximum 5 MB request
+
+                        </p>
+
+                    </div>
+
+
+                    <!-- JOB DESCRIPTION -->
+
+                    <label for="jd">
+
+                        Job Description
+
+                    </label>
+
+                    <textarea id="jd"
+                              name="jd"
+                              rows="10"
+                              placeholder="Paste the company's job description here..."
+                              required>{{ jd | default('') }}</textarea>
+
+                    <button type="submit"
+                            id="analyze-button"
+                            class="primary-button full-width">
+
+                        Analyze Resume
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </section>
+
+
+        <!-- ======================================
+             SKILL GAP ANALYSIS
+        ======================================= -->
+
+        <section class="page" id="skills">
+
+            <h1>Skill Gap Analysis</h1>
+
+            <p class="subtitle">
+
+                Understand which job skills are mentioned
+                in your resume and which are not.
+
+            </p>
+
+            {% if result %}
+
+            {% if result.score is none %}
+
+            <div class="panel">
+
+                <p>
+                    No supported skills were detected
+                    in the job description.
+                </p>
+
+            </div>
+
+            {% endif %}
+
+            <div class="content-grid">
+
+
+                <!-- MATCHING SKILLS -->
+
+                <div class="panel">
+
+                    <h3>Matching Skills</h3>
+
+                    {% for skill in result.matched %}
+
+                    <span class="skill-tag matched">
+
+                        {{ skill }}
+
+                    </span>
+
+                    {% else %}
+
+                    <p>No matching skills detected.</p>
+
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- MISSING SKILLS -->
+
+                <div class="panel">
+
+                    <h3>Missing Skills</h3>
+
+                    {% for skill in result.missing %}
+
+                    <span class="skill-tag missing">
+
+                        {{ skill }}
+
+                    </span>
+
+                    {% else %}
+
+                    <p>No missing supported skills detected.</p>
+
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- ADDITIONAL SKILLS -->
+
+                <div class="panel">
+
+                    <h3>Additional Resume Skills</h3>
+
+                    {% if result.legacy_record %}
+
+                    <p>
+                        Additional resume skills were not
+                        stored for this older analysis.
+                    </p>
+
+                    {% else %}
+
+                        {% for skill in result.extra | default([]) %}
+
+                        <span class="skill-tag extra">
+
+                            {{ skill }}
+
+                        </span>
+
+                        {% else %}
+
+                        <p>No additional skills detected.</p>
+
+                        {% endfor %}
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <div class="panel">
+
+                <h3>What does this mean?</h3>
+
+                <p>
+
+                    Missing skills are job-related keywords
+                    that were not detected in your resume.
+
+                    This does not necessarily mean that
+                    you lack those skills.
+
+                </p>
+
+                <button class="primary-button"
+                        data-go="roadmap">
+
+                    Explore Learning Roadmaps
+
+                </button>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <h3>Analyze a resume first.</h3>
+
+                <button class="primary-button"
+                        data-go="analyzer">
+
+                    Start Analysis
+
+                </button>
+
+                <button class="secondary-button"
+                        data-go="history">
+
+                    Open Saved Analysis
+
+                </button>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ======================================
+             AI INSIGHTS
+        ======================================= -->
+
+        <section class="page" id="insights">
+
+            <h1>AI Insights</h1>
+
+            <p class="subtitle">
+
+                Advanced text analysis using Natural
+                Language Processing and Machine Learning.
+
+            </p>
+
+            {% if ai_result is defined and ai_result %}
+
+            <div class="content-grid">
+
+
+                <!-- TF-IDF SCORE -->
+
+                <div class="panel metric-card">
+
+                    <h3>TF-IDF Similarity</h3>
+
+                    <div class="metric-number blue">
+
+                        {% if ai_result.tfidf_score is not none %}
+
+                            {{ ai_result.tfidf_score }}%
+
+                        {% else %}
+
+                            N/A
+
+                        {% endif %}
+
+                    </div>
+
+                    <p>
+
+                        Similarity based on important
+                        words and phrases.
+
+                    </p>
+
+                </div>
+
+
+                <!-- SEMANTIC SCORE -->
+
+                <div class="panel metric-card">
+
+                    <h3>Semantic Similarity</h3>
+
+                    <div class="metric-number green">
+
+                        {% if ai_result.semantic_score is not none %}
+
+                            {{ ai_result.semantic_score }}%
+
+                        {% else %}
+
+                            N/A
+
+                        {% endif %}
+
+                    </div>
+
+                    <p>
+
+                        Contextual similarity using
+                        MiniLM sentence embeddings.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- AI SUMMARY -->
+
+            <div class="panel">
+
+                <h3>Analysis Summary</h3>
+
+                <p>{{ ai_result.summary }}</p>
+
+                {% if ai_result.semantic_error %}
+
+                <div class="error-box">
+
+                    {{ ai_result.semantic_error }}
+
+                </div>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- TECHNOLOGIES -->
+
+            <div class="panel">
+
+                <h3>Technologies Used</h3>
+
+                {% for tech in [
+                    'TF-IDF',
+                    'Cosine Similarity',
+                    'Sentence Transformers',
+                    'MiniLM',
+                    'NLP'
+                ] %}
+
+                <span class="skill-tag extra">
+
+                    {{ tech }}
+
+                </span>
+
+                {% endfor %}
+
+                <p class="small-text">
+
+                    These scores measure text similarity.
+                    They do not predict hiring probability.
+
+                </p>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <h3>AI insights are not available yet.</h3>
+
+                <p>
+
+                    Analyze your resume or open a saved
+                    analysis to view AI-powered insights.
+
+                </p>
+
+                <button class="primary-button"
+                        data-go="analyzer">
+
+                    Resume Analyzer
+
+                </button>
+
+                <button class="secondary-button"
+                        data-go="history">
+
+                    Analysis History
+
+                </button>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ======================================
+             PORTFOLIO PROJECTS
+        ======================================= -->
+
+        <section class="page" id="projects">
+
+            <h1>Recommended Portfolio Projects</h1>
+
+            <p class="subtitle">
+
+                Develop practical experience
+                with your missing skills.
+
+            </p>
+
+            {% if projects %}
+
+            <div class="content-grid">
+
+                {% for project in projects %}
+
+                <article class="panel project-card">
+
+                    <span class="skill-tag missing">
+
+                        {{ project.skill }}
+
+                    </span>
+
+                    <h3>{{ project.title }}</h3>
+
+                    <p>{{ project.description }}</p>
+
+                    <div class="project-meta">
+
+                        <span>
+
+                            {{ project.difficulty }}
+
+                        </span>
+
+                        <span>
+
+                            {{ project.duration }}
+
+                        </span>
+
+                    </div>
+
+                    <details>
+
+                        <summary>
+
+                            View Technologies
+
+                        </summary>
+
+                        {% if project.technologies is string %}
+
+                        <span class="skill-tag extra">
+
+                            {{ project.technologies }}
+
+                        </span>
+
+                        {% else %}
+
+                        {% for tech in project.technologies %}
+
+                        <span class="skill-tag extra">
+
+                            {{ tech }}
+
+                        </span>
+
+                        {% endfor %}
+
+                        {% endif %}
+
+                    </details>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <h3>No project recommendations available.</h3>
+
+                <p>
+
+                    Recommendations appear when supported
+                    skill gaps are detected.
+
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ======================================
+             LEARNING ROADMAP
+        ======================================= -->
+
+        <section class="page" id="roadmap">
+
+            <h1>Personalized Learning Roadmap</h1>
+
+            <p class="subtitle">
+
+                Select a skill to explore
+                its daily learning plan.
+
+            </p>
+
+            {% if roadmaps %}
+
+            {% for roadmap in roadmaps %}
+
+            <details class="roadmap-card">
+
+                <summary>
+
+                    <span>
+
+                        {{ roadmap.skill | upper }}
+                        Learning Plan
+
+                    </span>
+
+                    <span class="duration-tag">
+
+                        {{ roadmap.duration }} Days
+
+                    </span>
+
+                </summary>
+
+                <div class="roadmap-body">
+
+                    {% for day in roadmap.days %}
+
+                    <div class="timeline-item">
+
+                        <div class="day-number">
+
+                            {{ day.day }}
+
+                        </div>
+
+                        <div>
+
+                            <h4>
+
+                                Day {{ day.day }}
+
+                            </h4>
+
+                            <p>
+
+                                {{ day.task }}
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+
+                    <!-- LEARNING RESOURCE -->
+
+                    <div class="resource-box">
+
+                        <h4>Learning Resource</h4>
+
+                        {% if roadmap.url %}
+
+                        <a href="{{ roadmap.url }}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+
+                            {{ roadmap.resource }}
+
+                        </a>
+
+                        {% else %}
+
+                        <p>{{ roadmap.resource }}</p>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </details>
+
+            {% endfor %}
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <h3>No learning roadmaps available.</h3>
+
+                <p>
+
+                    Roadmaps are generated
+                    from detected skill gaps.
+
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ======================================
+             INTERVIEW PREPARATION
+        ======================================= -->
+
+        <section class="page"
+                 id="interview"
+                 data-analysis-id="{{ analysis_id or '' }}"
+                 data-save-url="{{ url_for('save_progress') }}">
+
+            <h1>Interview Preparation</h1>
+
+            <p class="subtitle">
+
+                Practice technical interview questions
+                based on your target job skills.
+
+            </p>
+
+            {% if interview_questions %}
+
+
+            <!-- PREPARATION PROGRESS -->
+
+            <div class="panel">
+
+                <h3>Preparation Progress</h3>
+
+
+                <!-- AUTOMATIC SAVE STATUS -->
+
+                <p id="save-status"
+                   class="save-status"
+                   role="status">
+
+                    Progress is automatically saved.
+
+                </p>
+
+
+                <!-- TARGET JOB ROLE -->
+
+                {% if job_role %}
+
+                <p class="interview-role">
+
+                    Target Role: {{ job_role }}
+
+                </p>
+
+                {% endif %}
+
+
+                <!-- PROGRESS CALCULATION -->
+
+                {% set progress = namespace(completed=0) %}
+
+                {% for question in interview_questions %}
+
+                    {% if question.id in practiced_questions %}
+
+                        {% set progress.completed =
+                            progress.completed + 1 %}
+
+                    {% endif %}
+
+                {% endfor %}
+
+                {% set percentage =
+                    (progress.completed /
+                    (interview_questions | length) * 100)
+                    | round | int %}
+
+
+                <!-- PROGRESS DISPLAY -->
+
+                <div class="interview-progress-header">
+
+                    <span id="practice-count">
+
+                        {{ progress.completed }}
+                        of {{ interview_questions | length }}
+                        practiced
+
+                    </span>
+
+                    <strong id="practice-percentage">
+
+                        {{ percentage }}%
+
+                    </strong>
+
+                </div>
+
+                <div class="progress-track">
+
+                    <div class="progress-fill"
+                         id="practice-progress"
+                         data-progress="{{ percentage }}">
+
+                    </div>
+
+                </div>
+
+                <p>
+
+                    Mark each question as practiced
+                    after reviewing its answer.
+
+                    Your progress is saved separately
+                    for this analysis.
+
+                </p>
+
+            </div>
+
+
+            <!-- INTERVIEW FILTERS -->
+
+            <div class="panel interview-filters">
+
+                <div>
+
+                    <label for="skill-filter">
+
+                        Filter by Skill
+
+                    </label>
+
+                    <select id="skill-filter">
+
+                        <option value="all">
+
+                            All Skills
+
+                        </option>
+
+                        {% for skill in interview_questions
+                            | map(attribute='skill')
+                            | unique
+                            | sort %}
+
+                        <option value="{{ skill }}">
+
+                            {{ skill | upper }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div>
+
+                    <label for="difficulty-filter">
+
+                        Difficulty
+
+                    </label>
+
+                    <select id="difficulty-filter">
+
+                        <option value="all">
+
+                            All Levels
+
+                        </option>
+
+                        <option value="Beginner">
+
+                            Beginner
+
+                        </option>
+
+                        <option value="Intermediate">
+
+                            Intermediate
+
+                        </option>
+
+                        <option value="Advanced">
+
+                            Advanced
+
+                        </option>
+
+                        <option value="Coding">
+
+                            Coding
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <!-- INTERVIEW QUESTIONS -->
+
+            <div id="interview-questions">
+
+                {% for question in interview_questions %}
+
+                <article class="panel interview-card {% if question.id in practiced_questions %}practiced{% endif %}"
+                         data-skill="{{ question.skill }}"
+                         data-difficulty="{{ question.difficulty }}">
+
+                    <div class="question-meta">
+
+                        <span class="skill-tag extra">
+
+                            {{ question.skill }}
+
+                        </span>
+
+                        <span class="level-tag {{ question.difficulty | lower }}">
+
+                            {{ question.difficulty }}
+
+                        </span>
+
+                        {% if question.priority %}
+
+                        <span class="priority-tag">
+
+                            Priority Skill Gap
+
+                        </span>
+
+                        {% endif %}
+
+                    </div>
+
+                    <h3>{{ question.question }}</h3>
+
+
+                    <!-- MODEL ANSWER -->
+
+                    <details class="answer-details">
+
+                        <summary>View Answer</summary>
+
+                        <div class="answer-box">
+
+                            {% if question.difficulty == "Coding" %}
+
+                            <pre>{{ question.answer }}</pre>
+
+                            {% else %}
+
+                            <p>{{ question.answer }}</p>
+
+                            {% endif %}
+
+                        </div>
+
+                    </details>
+
+
+                    <!-- PERMANENT PRACTICE CHECKBOX -->
+
+                    <label class="practice-label">
+
+                        <input type="checkbox"
+                               class="practice-checkbox"
+                               data-question-id="{{ question.id }}"
+                               {% if question.id in practiced_questions %}
+                                   checked
+                               {% endif %}>
+
+                        Mark as practiced
+
+                    </label>
+
+                </article>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- NO FILTER RESULTS -->
+
+            <div class="empty-state"
+                 id="no-questions"
+                 hidden>
+
+                <h3>No matching questions</h3>
+
+                <p>
+
+                    Try selecting a different
+                    skill or difficulty.
+
+                </p>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <h3>No interview questions available yet.</h3>
+
+                <p>
+
+                    Analyze your resume and job description
+                    to receive personalized questions,
+                    or resume preparation from your history.
+
+                </p>
+
+                <button class="primary-button"
+                        data-go="analyzer">
+
+                    Start Analysis
+
+                </button>
+
+                <button class="secondary-button"
+                        data-go="history">
+
+                    View Analysis History
+
+                </button>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ======================================
+             ANALYSIS HISTORY
+        ======================================= -->
+
+        <section class="page" id="history">
+
+            <h1>Analysis History</h1>
+
+            <p class="subtitle">
+
+                Track your previous analyses
+                and career preparation progress.
+
+            </p>
+
+            {% if history %}
+
+
+            <!-- HISTORY STATISTICS -->
+
+            <div class="history-stats">
+
+                <div class="stat-card">
+
+                    <p>Total Analyses</p>
+
+                    <h2>{{ statistics.total }}</h2>
+
+                    <span>Saved analysis records</span>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <p>Average Skill Match</p>
+
+                    <h2>
+
+                        {% if statistics.average is not none %}
+
+                            {{ statistics.average }}%
+
+                        {% else %}
+
+                            N/A
+
+                        {% endif %}
+
+                    </h2>
+
+                    <span>Average detected skill coverage</span>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <p>Best Skill Match</p>
+
+                    <h2 class="green">
+
+                        {% if statistics.best is not none %}
+
+                            {{ statistics.best }}%
+
+                        {% else %}
+
+                            N/A
+
+                        {% endif %}
+
+                    </h2>
+
+                    <span>Highest recorded skill match</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- HISTORY CHART -->
+
+            <div class="panel">
+
+                <h3>Skill Match History</h3>
+
+                <p>
+
+                    Compare skill coverage across
+                    your recent analyses.
+
+                </p>
+
+                <div class="history-chart">
+
+                    {% for record in history[:10] | reverse %}
+
+                        {% if record.skill_score is not none %}
+
+                        <div class="chart-column">
+
+                            <strong>
+
+                                {{ record.skill_score }}%
+
+                            </strong>
+
+                            <div class="chart-track">
+
+                                <div class="chart-bar"
+                                     data-height="{{ record.skill_score }}">
+
+                                </div>
+
+                            </div>
+
+                            <span title="{{ record.job_role }}">
+
+                                #{{ record.id }}
+
+                            </span>
+
+                        </div>
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                </div>
+
+                {% if statistics.best is none %}
+
+                <p>No numeric skill match scores available.</p>
+
+                {% endif %}
+
+                <p class="small-text">
+
+                    Different job descriptions may have
+                    different skill requirements.
+
+                    Higher scores do not necessarily
+                    indicate improved ability.
+
+                </p>
+
+            </div>
+
+
+            <!-- HISTORY TABLE -->
+
+            <div class="panel">
+
+                <h3>Previous Analyses</h3>
+
+                <div class="history-table-wrapper">
+
+                    <table class="history-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Job Role</th>
+
+                                <th>Date</th>
+
+                                <th>Skill Match</th>
+
+                                <th>Semantic Match</th>
+
+                                <th>Actions</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            {% for record in history %}
+
+                            <tr>
+
+
+                                <!-- JOB ROLE -->
+
+                                <td>
+
+                                    <strong>
+
+                                        {{ record.job_role }}
+
+                                    </strong>
+
+                                    {% if analysis_id == record.id %}
+
+                                    <p class="small-text">
+                                        Currently viewing
+                                    </p>
+
+                                    {% endif %}
+
+                                    <details class="history-details">
+
+                                        <summary>
+
+                                            View Skills
+
+                                        </summary>
+
+
+                                        <!-- SAVED MATCHING SKILLS -->
+
+                                        <h4>Matching Skills</h4>
+
+                                        {% for skill in record.matched_skills %}
+
+                                        <span class="skill-tag matched">
+
+                                            {{ skill }}
+
+                                        </span>
+
+                                        {% else %}
+
+                                        <p>None detected.</p>
+
+                                        {% endfor %}
+
+
+                                        <!-- SAVED MISSING SKILLS -->
+
+                                        <h4>Missing Skills</h4>
+
+                                        {% for skill in record.missing_skills %}
+
+                                        <span class="skill-tag missing">
+
+                                            {{ skill }}
+
+                                        </span>
+
+                                        {% else %}
+
+                                        <p>None detected.</p>
+
+                                        {% endfor %}
+
+
+                                        <!-- SAVED TF-IDF SCORE -->
+
+                                        <h4>TF-IDF Similarity</h4>
+
+                                        <p>
+
+                                            {% if record.tfidf_score is not none %}
+
+                                                {{ record.tfidf_score }}%
+
+                                            {% else %}
+
+                                                N/A
+
+                                            {% endif %}
+
+                                        </p>
+
+                                    </details>
+
+                                </td>
+
+
+                                <!-- ANALYSIS DATE -->
+
+                                <td>
+
+                                    {{ record.created_at }}
+
+                                </td>
+
+
+                                <!-- SAVED SKILL MATCH -->
+
+                                <td>
+
+                                    <span class="history-score">
+
+                                        {% if record.skill_score is not none %}
+
+                                            {{ record.skill_score }}%
+
+                                        {% else %}
+
+                                            N/A
+
+                                        {% endif %}
+
+                                    </span>
+
+                                </td>
+
+
+                                <!-- SAVED SEMANTIC SCORE -->
+
+                                <td>
+
+                                    {% if record.semantic_score is not none %}
+
+                                        {{ record.semantic_score }}%
+
+                                    {% else %}
+
+                                        N/A
+
+                                    {% endif %}
+
+                                </td>
+
+
+                                <!-- HISTORY ACTIONS -->
+
+                                <td>
+
+
+                                    <!-- VIEW COMPLETE ANALYSIS -->
+
+                                    <a class="view-analysis-button"
+                                       href="{{ url_for('home',
+                                                        analysis_id=record.id,
+                                                        page='dashboard') }}">
+
+                                        View Analysis
+
+                                    </a>
+
+
+                                    <!-- RESUME INTERVIEW PREPARATION -->
+
+                                    <a class="resume-prep-button"
+                                       href="{{ url_for('home',
+                                                        analysis_id=record.id,
+                                                        page='interview') }}">
+
+                                        Resume Preparation
+
+                                    </a>
+
+
+                                    <!-- DOWNLOAD PDF REPORT -->
+
+                                    <a class="history-download-button"
+                                       href="{{ url_for('download_report',
+                                                        analysis_id=record.id) }}">
+
+                                        Download PDF
+
+                                    </a>
+
+
+                                    <!-- DELETE ANALYSIS -->
+
+                                    <form method="POST"
+                                          class="delete-form"
+                                          action="{{ url_for('remove_analysis',
+                                                             analysis_id=record.id) }}">
+
+                                        <button type="submit"
+                                                class="delete-button">
+
+                                            Delete
+
+                                        </button>
+
+                                    </form>
+
+                                </td>
+
+                            </tr>
+
+                            {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <h3>No analysis history yet.</h3>
+
+                <p>
+
+                    Your completed analyses will
+                    be saved here automatically.
+
+                </p>
+
+                <button class="primary-button"
+                        data-go="analyzer">
+
+                    Start Analysis
+
+                </button>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ======================================
+             RESUME DETAILS
+        ======================================= -->
+
+        <section class="page" id="details">
+
+            <h1>Resume Details</h1>
+
+            <p class="subtitle">
+
+                View information about your saved analysis.
+
+            </p>
+
+            {% if analysis_id %}
+
+
+            <!-- SAVED ANALYSIS INFORMATION -->
+
+            <div class="panel">
+
+                <h3>Saved Analysis Information</h3>
+
+                <p>
+
+                    <strong>Analysis ID:</strong>
+                    #{{ analysis_id }}
+
+                </p>
+
+                <p>
+
+                    <strong>Target Job Role:</strong>
+                    {{ job_role }}
+
+                </p>
+
+                {% if result %}
+
+                <p>
+
+                    <strong>Skill Match:</strong>
+
+                    {% if result.score is not none %}
+
+                        {{ result.score }}%
+
+                    {% else %}
+
+                        N/A
+
+                    {% endif %}
+
+                </p>
+
+                <p>
+
+                    <strong>Matching Skills:</strong>
+
+                    {{ result.matched | length }}
+
+                </p>
+
+                <p>
+
+                    <strong>Missing Skills:</strong>
+
+                    {{ result.missing | length }}
+
+                </p>
+
+                {% endif %}
+
+                <button class="secondary-button"
+                        data-go="dashboard">
+
+                    View Dashboard
+
+                </button>
+
+            </div>
+
+
+            <!-- RESUME PRIVACY -->
+
+            <div class="panel">
+
+                <h3>Resume Privacy</h3>
+
+                <p>
+
+                    Your original resume text and job
+                    description are not permanently stored
+                    by the application.
+
+                </p>
+
+                <p>
+
+                    Only the analysis results, detected skills,
+                    similarity scores, target job role and
+                    interview preparation progress are
+                    saved in the database.
+
+                </p>
+
+                <p>
+
+                    This helps reduce the amount of personal
+                    information retained by the application.
+
+                </p>
+
+                <button class="primary-button"
+                        data-go="analyzer">
+
+                    Analyze Another Resume
+
+                </button>
+
+            </div>
+
+
+            <!-- DOWNLOAD SAVED REPORT -->
+
+            <div class="panel report-download-panel">
+
+                <div>
+
+                    <h3>Download Saved Analysis</h3>
+
+                    <p>
+
+                        Save a PDF copy of your career
+                        analysis report for future reference.
+
+                    </p>
+
+                </div>
+
+                <a class="download-button"
+                   href="{{ url_for('download_report',
+                                    analysis_id=analysis_id) }}">
+
+                    Download PDF Report
+
+                </a>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-state">
+
+                <h3>No active analysis available.</h3>
+
+                <p>
+
+                    Upload your resume or open
+                    a previously saved analysis.
+
+                </p>
+
+                <button class="primary-button"
+                        data-go="analyzer">
+
+                    Upload Resume
+
+                </button>
+
+                <button class="secondary-button"
+                        data-go="history">
+
+                    View Analysis History
+
+                </button>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+
+        <!-- ======================================
+             FOOTER
+        ======================================= -->
+
+        <footer>
+
+            SkillBridge AI · Career Intelligence Platform
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- ======================================
+     LOADING SCREEN
+======================================= -->
+
+<div class="loading-overlay"
+     id="loading-overlay"
+     hidden>
+
+    <div class="loading-card">
+
+        <div class="spinner"></div>
+
+        <h2>Analyzing Your Resume</h2>
+
+        <p>
+
+            Extracting skills and processing
+            career insights...
+
+        </p>
+
+        <span>
+
+            Please wait.
+            AI analysis may take a few moments.
+
+        </span>
+
+    </div>
+
+</div>
+
+</body>
+
+</html>

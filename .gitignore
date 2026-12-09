@@ -1,0 +1,51 @@
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Private database files
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Private documents
+uploads/
+resumes/
+reports/
+*.pdf
+
+# AI model cache
+.cache/
+models/
+
+# Logs
+*.log
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+
+# Testing cache
+.pytest_cache/
+.coverage

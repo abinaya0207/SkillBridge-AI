@@ -1,0 +1,21 @@
+test_case,input_text,expected_skills,predicted_skills,false_positives,false_negatives,status,execution_time_ms
+1,"Experienced in Python, Java and SQL.","java, python, sql","java, python, sql",,,PASS,10.7257
+2,"Frontend developer skilled in HTML, CSS, JavaScript and React.","css, html, javascript, react","css, html, javascript, react",,,PASS,0.3541
+3,"Experience with Flask, Django and REST API.","django, flask, rest api","django, flask, rest api",,,PASS,0.2835
+4,"Knowledge of machine learning, deep learning and natural language processing.","deep learning, machine learning, nlp","deep learning, machine learning, nlp",,,PASS,0.3745
+5,"Worked with Docker, Kubernetes and AWS.","aws, docker, kubernetes","aws, docker, kubernetes",,,PASS,0.2625
+6,"Database experience in MySQL, MongoDB and PostgreSQL.","mongodb, mysql, postgresql","mongodb, mysql, postgresql",,,PASS,0.5737
+7,"Strong knowledge of C, C++ and Java.","c, c++, java","c, c++, java",,,PASS,0.3413
+8,"Experience in Pandas, NumPy and Scikit-learn.","numpy, pandas, scikit-learn","numpy, pandas, scikit-learn",,,PASS,0.5241
+9,Developed applications using React.js and Node.js.,"node.js, react","node.js, react",,,PASS,0.4479
+10,"Knowledge of operating systems, DBMS and computer networks.","computer networks, dbms, operating systems","computer networks, dbms, operating systems",,,PASS,0.4138
+11,Built applications using Firebase and IoT.,"firebase, iot","firebase, iot",,,PASS,0.5473
+12,Experience with TensorFlow and PyTorch.,"pytorch, tensorflow","pytorch, tensorflow",,,PASS,0.5382
+13,"Skilled in Excel, Power BI and Tableau.","excel, power bi, tableau","excel, power bi, tableau",,,PASS,0.6976
+14,"Experience with Git, GitHub and Linux.","git, github, linux","git, github, linux",,,PASS,0.5586
+15,"Backend development using Java, Spring Boot and RESTful APIs.","java, rest api, spring boot","java, rest api, spring boot",,,PASS,0.66
+16,Knowledge of Amazon Web Services and Azure.,"aws, azure","aws, azure",,,PASS,0.5116
+17,The candidate enjoys reading books and travelling.,,,,,PASS,0.7145
+18,Excellent problem-solving and communication skills.,"communication, problem solving","communication, problem solving",,,PASS,0.6936
+19,I visited Java island during my vacation.,,java,java,,FAIL,0.8439
+20,I have no experience with Docker or Kubernetes.,,"docker, kubernetes","docker, kubernetes",,FAIL,0.6725

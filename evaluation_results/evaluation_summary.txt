@@ -1,0 +1,22 @@
+SKILLBRIDGE AI - EVALUATION REPORT
+=============================================
+Total Tests: 20
+Passed Tests: 18
+Failed Tests: 2
+
+Accuracy: 99.64%
+Precision: 94.00%
+Recall: 100.00%
+F1-Score: 96.91%
+Exact Match: 90.00%
+
+Average Execution Time: 1.0369 ms
+
+True Positives: 47
+True Negatives: 790
+False Positives: 3
+False Negatives: 0
+
+Evaluation Scope:
+Rule-based skill extraction on a small manually labelled synthetic dataset.
+These results do not evaluate MiniLM semantic similarity or hiring outcomes.

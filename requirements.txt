@@ -1,0 +1,8 @@
+Flask
+PyMuPDF
+scikit-learn
+sentence-transformers
+numpy
+reportlab
+matplotlib
+gunicorn
