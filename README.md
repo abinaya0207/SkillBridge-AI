@@ -372,8 +372,16 @@ gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 2 --timeout 180 wsgi:app
 
 Set `SECRET_KEY` (a separate production secret), `DB_BACKEND=postgresql`, `DATABASE_URL`, `FLASK_DEBUG=0` and `COOKIE_SECURE=1` in the hosting provider's secret environment settings. The Dockerfile is an alternative container configuration. Do not expose personal resume uploads until authorization, CSRF, rate limiting behind the hosting proxy, dependency and resource tests are complete. Free hosting availability and 512 MB compatibility are not guaranteed.
 
-**Live website:** Pending deployment.
+## Live Demo
 
+[Launch SkillBridge AI](https://skillbridge-ai-85ll.onrender.com)
+
+Explore the application using Guest Demo
+without creating an account.
+
+Hosted on Render's free tier. The first
+request after inactivity may take
+50 seconds or more.
 ---
 
 ## NLP Evaluation
